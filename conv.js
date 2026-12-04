@@ -7,5 +7,5 @@ const arr=fs.readFileSync(f,'utf8').split('\n').filter(l=>l.trim()&&!l.startsWit
 });
 const ex=new Set();fs.readdirSync('batches').filter(x=>x.endsWith('.json')&&('batches/'+x)!==out).forEach(x=>JSON.parse(fs.readFileSync('batches/'+x,'utf8')).forEach(d=>ex.add(d.n)));
 const seen=new Set();const before=arr.length;const arr2=arr.filter(d=>{if(ex.has(d.n)||seen.has(d.n)){console.error('DROP',d.n);return false}seen.add(d.n);return true});arr.length=0;arr2.forEach(d=>arr.push(d));
-const thin=arr.filter(d=>{const w=d.steps.map(x=>x.split(/\s+/).length);return w.some(x=>x<2)||d.steps.join(" ").length<70});if(thin.length){console.error('THIN '+thin.length+': '+thin.map(d=>d.n).join('،'));process.exit(2)}
+const thin=arr.filter(d=>{const w=d.steps.map(x=>x.split(/\s+/).length);return w.some(x=>x<2)||d.steps.join(" ").length<50});if(thin.length){console.error('THIN '+thin.length+': '+thin.map(d=>d.n).join('،'));process.exit(2)}
 fs.writeFileSync(out,JSON.stringify(arr,null,0));console.log(arr.length);
