@@ -1,0 +1,7 @@
+{
+  "name": "matbakhy-app",
+  "private": true,
+  "description": "jsdom smoke test for the مطبخي WebView UI",
+  "scripts": { "test": "node test.js" },
+  "dependencies": { "jsdom": "^31.0.1" }
+}

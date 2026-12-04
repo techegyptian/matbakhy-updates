@@ -1,14 +1,33 @@
 #!/bin/bash
+# Builds and signs the مطبخي APK. Usage:  VC=4 VN=1.3 ./build.sh
+#
+# REQUIRED: the original signing key. Every release MUST use the same key as
+# v1.0, or the new APK will not install over an older one. The keystore is NOT
+# in this repo. Put it at $KS (default /tmp/mbpriv/matbakhy.jks, alias matbakhy)
+# with its password in $KSPASS (default /tmp/mbpriv/.kspass).
+# If the key is missing this script stops. Do NOT generate a new key.
 set -e
-cd /tmp/kitchen
-SDK=/tmp/sdk; BT=$SDK/android-14; JAR=$SDK/android-34/android.jar; JDK=/tmp/jdk
+cd "$(dirname "$0")"
+
+SDK=${SDK:-/tmp/sdk}
+BT=$SDK/build-tools/34.0.0
+JAR=$SDK/platforms/android-34/android.jar
+JDK=${JDK:-/tmp/jdk}
+KS=${KS:-/tmp/mbpriv/matbakhy.jks}
+KSPASS=${KSPASS:-/tmp/mbpriv/.kspass}
+VC=${VC:?set VC (versionCode, must be higher than the published one)}
+VN=${VN:?set VN (versionName, e.g. 1.4)}
+
+[ -f "$KS" ] || { echo "ERROR: signing keystore not found at $KS. Get the original key; never create a new one."; exit 1; }
+[ -f "$KSPASS" ] || { echo "ERROR: keystore password file not found at $KSPASS"; exit 1; }
+
 rm -rf build && mkdir -p build/gen build/classes build/dex
 $BT/aapt2 compile --dir res -o build/res.zip
 $BT/aapt2 link -o build/base.apk -I $JAR --manifest AndroidManifest.xml -R build/res.zip \
   -A assets --java build/gen --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 2 --version-name 1.1 --auto-add-overlay
-$JDK/bin/javac --release 8 -classpath $JAR -d build/classes \
-  $(find build/gen -name '*.java') $(find src -name '*.java') 2>/dev/null || true
+  --version-code ${VC} --version-name ${VN} --auto-add-overlay
+$JDK/bin/javac -encoding UTF-8 --release 8 -classpath $JAR -d build/classes \
+  $(find build/gen -name '*.java') $(find src -name '*.java')
 $BT/d8 --lib $JAR --min-api 21 --release --output build/dex $(find build/classes -name '*.class')
 python3 - <<'PY'
 import zipfile, shutil
@@ -17,17 +36,10 @@ with zipfile.ZipFile('build/withdex.apk','a',zipfile.ZIP_DEFLATED) as z:
     z.write('build/dex/classes.dex','classes.dex')
 PY
 $BT/zipalign -f -p 4 build/withdex.apk build/aligned.apk
-if [ ! -f matbakhy.jks ]; then
-  PASS=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)
-  echo "$PASS" > .kspass
-  $JDK/bin/keytool -genkeypair -keystore matbakhy.jks -alias matbakhy -keyalg RSA -keysize 2048 \
-    -validity 10950 -storepass "$PASS" -keypass "$PASS" \
-    -dname "CN=Matbakhy, O=techegyptian, C=EG" >/dev/null 2>&1
-fi
-PASS=$(cat .kspass)
-$BT/apksigner sign --ks matbakhy.jks --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
-  --out build/matbakhy-v1.1.apk build/aligned.apk
-$BT/apksigner verify --print-certs build/matbakhy-v1.1.apk
+PASS=$(cat "$KSPASS")
+$BT/apksigner sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
+  --out build/matbakhy-${VN}.apk build/aligned.apk
+$BT/apksigner verify --print-certs build/matbakhy-${VN}.apk
 echo "---"
-$BT/aapt dump badging build/matbakhy-v1.1.apk | head -6
-ls -la build/matbakhy-v1.1.apk
+$BT/aapt dump badging build/matbakhy-${VN}.apk | head -4
+ls -la build/matbakhy-${VN}.apk

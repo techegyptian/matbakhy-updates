@@ -1,7 +1,12 @@
 package com.techegyptian.matbakhy;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -11,8 +16,15 @@ import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
+
+    /* نطمّن على النت مرة كل نص يوم بالكتير — حفاظاً على باقة المستخدم */
+    private static final long CHECK_EVERY_MS = 12L * 60L * 60L * 1000L;
+    /* لو قال "بعدين" منظهرش نفس النسخة تاني غير بعد يوم */
+    private static final long NAG_AGAIN_MS = 24L * 60L * 60L * 1000L;
+
     private WebView web;
 
     @Override
@@ -43,6 +55,85 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+        checkForUpdate();
+    }
+
+    /* ---------- التحديث ---------- */
+
+    private void checkForUpdate() {
+        final SharedPreferences sp = getSharedPreferences("matbakhy", MODE_PRIVATE);
+        final long now = System.currentTimeMillis();
+        if (now - sp.getLong("lastCheckAt", 0L) < CHECK_EVERY_MS) return;
+
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                int installed;
+                try {
+                    installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                } catch (Throwable e) {
+                    return;
+                }
+                final UpdateChecker.Info info = UpdateChecker.check(installed);
+                if (UpdateChecker.serverAnswered) {
+                    sp.edit().putLong("lastCheckAt", now).apply();
+                }
+                if (info == null) return;
+                if (info.code == sp.getInt("skipCode", 0)
+                        && now - sp.getLong("skipAt", 0L) < NAG_AGAIN_MS) {
+                    return;
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        showUpdateDialog(info);
+                    }
+                });
+            }
+        });
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void showUpdateDialog(final UpdateChecker.Info info) {
+        if (isFinishing()) return;
+        try {
+            AlertDialog.Builder b = new AlertDialog.Builder(this);
+            b.setTitle(getString(R.string.update_title));
+            b.setMessage(getString(R.string.update_msg, info.name));
+            b.setPositiveButton(R.string.update_now, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    openRelease(info.url);
+                }
+            });
+            b.setNegativeButton(R.string.update_later, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    getSharedPreferences("matbakhy", MODE_PRIVATE).edit()
+                            .putInt("skipCode", info.code)
+                            .putLong("skipAt", System.currentTimeMillis())
+                            .apply();
+                }
+            });
+            b.show();
+        } catch (Throwable t) {
+            /* أي مشكلة في العرض متوقفش التطبيق */
+        }
+    }
+
+    private void openRelease(String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            try {
+                Toast.makeText(this, R.string.update_no_browser, Toast.LENGTH_LONG).show();
+            } catch (Throwable t2) {
+                /* مفيش متصفح ومفيش توست — نسكت */
+            }
+        }
     }
 
     @Override

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">مطبخي</string>
+  <string name="update_title">فيه نسخة جديدة من مطبخي</string>
+  <string name="update_msg">النسخة %1$s نزلت. تنزّل التحديث دلوقتي؟</string>
+  <string name="update_now">نزّل التحديث</string>
+  <string name="update_later">بعدين</string>
+  <string name="update_no_browser">مش لاقي متصفح على الموبايل</string>
 </resources>
