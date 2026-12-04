@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7EF">
+<title>مطبخي</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-inner">
+    <div class="splash-pot">🍲</div>
+    <div class="splash-title">مطبخي</div>
+    <div class="splash-sub">قولي عندك إيه... وأنا أقولك تعمل إيه</div>
+  </div>
+</div>
+
+<main id="app">
+
+  <!-- الرئيسية -->
+  <section class="screen active" id="screen-home">
+    <header class="top">
+      <div>
+        <div class="hello" id="hello">أهلاً بيك 👋</div>
+        <h1 class="brand">مطبخي</h1>
+      </div>
+      <button class="icon-btn" id="btnDay" title="اقتراح النهارده" onclick="openDish(window.__dayId)">✨</button>
+    </header>
+
+    <div class="hero">
+      <div class="hero-emoji e1">🍅</div>
+      <div class="hero-emoji e2">🧅</div>
+      <div class="hero-emoji e3">🧄</div>
+      <div class="hero-emoji e4">🥚</div>
+      <h2>عندك إيه في البيت؟</h2>
+      <p>اختار اللي موجود في مطبخك وهقولك تعمل إيه</p>
+      <div class="hero-count" id="heroCount">0 مكوّن مختار</div>
+    </div>
+
+    <div class="day-card" id="dayCard" onclick="openDish(window.__dayId)">
+      <div class="day-tag">اقتراح النهارده</div>
+      <div class="day-body">
+        <div class="day-emoji" id="dayEmoji">🍲</div>
+        <div class="day-text">
+          <div class="day-name" id="dayName">—</div>
+          <div class="day-meta" id="dayMeta">—</div>
+        </div>
+        <div class="day-arrow">‹</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input id="ingSearch" type="search" placeholder="دوّر على مكوّن… مثلًا: بطاطس" autocomplete="off">
+    </div>
+
+    <div class="cats" id="cats"></div>
+    <div class="grid" id="ingGrid"></div>
+    <div class="pad-bottom"></div>
+  </section>
+
+  <!-- النتايج -->
+  <section class="screen" id="screen-results">
+    <header class="sub-top">
+      <button class="icon-btn back" onclick="go('home')">›</button>
+      <div class="sub-title" id="resTitle">النتايج</div>
+      <div style="width:44px"></div>
+    </header>
+    <div class="filters" id="resFilters"></div>
+    <div class="list" id="resList"></div>
+    <div class="pad-bottom"></div>
+  </section>
+
+  <!-- الأكلة -->
+  <section class="screen" id="screen-dish">
+    <div class="dish-hero" id="dishHero">
+      <button class="icon-btn back light" onclick="go('results')">›</button>
+      <button class="icon-btn light fav-btn" id="dishFav" onclick="toggleFav()">🤍</button>
+      <div class="dish-emoji" id="dishEmoji">🍲</div>
+    </div>
+    <div class="dish-body">
+      <h2 id="dishName">—</h2>
+      <div class="dish-meta" id="dishMeta"></div>
+      <div class="dish-tags" id="dishTags"></div>
+
+      <div class="block">
+        <h3>المكونات <span class="hint" id="ingHint"></span></h3>
+        <ul class="ings" id="dishIngs"></ul>
+      </div>
+
+      <div class="block">
+        <h3>الخطوات</h3>
+        <ol class="steps" id="dishSteps"></ol>
+      </div>
+
+      <div class="tip-box" id="dishTip"></div>
+      <button class="ghost-btn wide online-btn" id="btnOnline" style="display:none" onclick="toast(&apos;الإنترنت لسه مش متفعّل في النسخة دي&apos;)">هاتها من النت 🌐</button>
+      <div class="pad-bottom-big"></div>
+    </div>
+    <button class="cta" id="btnCook" onclick="startCook()">يلا نطبخ 🍳</button>
+  </section>
+
+  <!-- المفضلة -->
+  <section class="screen" id="screen-fav">
+    <header class="top">
+      <div>
+        <div class="hello">اللي بيطبخه تاني</div>
+        <h1 class="brand">المفضلة</h1>
+      </div>
+    </header>
+    <div class="list" id="favList"></div>
+    <div class="pad-bottom"></div>
+  </section>
+
+  <!-- أنا -->
+  <section class="screen" id="screen-me">
+    <header class="top">
+      <div>
+        <div class="hello">مطبخك</div>
+        <h1 class="brand">أنا</h1>
+      </div>
+    </header>
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="statCooked">0</div><div class="stat-lbl">أكلة طبختها</div></div>
+      <div class="stat"><div class="stat-num" id="statFav">0</div><div class="stat-lbl">في المفضلة</div></div>
+      <div class="stat"><div class="stat-num" id="statDishes">0</div><div class="stat-lbl">أكلة في التطبيق</div></div>
+    </div>
+
+    <div class="row-card">
+      <div>
+        <div class="row-title">أساسيات المطبخ موجودة</div>
+        <div class="row-sub">زيت، ملح، بهارات، صلصة…</div>
+      </div>
+      <div class="switch on" id="pantrySwitch" onclick="togglePantry()"><div class="knob"></div></div>
+    </div>
+
+    <div class="row-card">
+      <div>
+        <div class="row-title">امسح اختياراتي</div>
+        <div class="row-sub">يبدأ من جديد</div>
+      </div>
+      <button class="mini-btn" onclick="clearAll()">مسح</button>
+    </div>
+
+    <div class="about">
+      <div class="about-emoji">🍲</div>
+      <div class="about-txt">مطبخي — الإصدار 1.0<br>شغّال من غير إنترنت، ومحتواه عربي مصري.</div>
+    </div>
+    <div class="pad-bottom"></div>
+  </section>
+
+
+  <!-- كل الأكلات -->
+  <section class="screen" id="screen-recipes">
+    <header class="top">
+      <div>
+        <div class="hello" id="recCount">—</div>
+        <h1 class="brand">كل الأكلات</h1>
+      </div>
+      <button class="icon-btn" onclick="surpriseMe()" title="فاجئني">🎲</button>
+    </header>
+    <div class="search-wrap">
+      <input id="dishSearch" type="search" placeholder="دوّر على أكلة… مثلًا: كشري" autocomplete="off" oninput="setDishQuery(this.value)">
+    </div>
+    <div class="cats" id="cuisineChips"></div>
+    <div class="list" id="recipeList"></div>
+    <button class="ghost-btn wide more-btn" id="moreBtn" onclick="moreRecipes()">شوف أكتر</button>
+    <div class="pad-bottom"></div>
+  </section>
+
+</main>
+
+<nav id="tabbar">
+  <button class="tab active" data-tab="home" onclick="go('home')"><span>🏠</span><em>الرئيسية</em></button>
+  <button class="tab" data-tab="recipes" onclick="go(&apos;recipes&apos;)"><span>📖</span><em>الأكلات</em></button>
+  <button class="tab" data-tab="fav" onclick="go('fav')"><span>❤️</span><em>المفضلة</em></button>
+  <button class="tab" data-tab="me" onclick="go('me')"><span>👤</span><em>أنا</em></button>
+</nav>
+
+<button class="cta float" id="btnGo" onclick="findDishes()">طلعلي أكل 😋</button>
+
+<div id="cookmode">
+  <div class="cook-top">
+    <button class="icon-btn light" onclick="endCook()">✕</button>
+    <div class="cook-name" id="cookName">—</div>
+    <div class="cook-count" id="cookCount">1/5</div>
+  </div>
+  <div class="cook-progress"><div class="cook-bar" id="cookBar"></div></div>
+  <div class="cook-card" id="cookCard">
+    <div class="cook-step-num" id="cookStepNum">1</div>
+    <div class="cook-step-txt" id="cookStepTxt">—</div>
+  </div>
+  <div class="cook-btns">
+    <button class="ghost-btn" id="cookPrev" onclick="cookNav(-1)">السابق</button>
+    <button class="cta wide" id="cookNext" onclick="cookNav(1)">اللي بعده</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
