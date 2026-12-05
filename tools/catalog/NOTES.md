@@ -160,3 +160,21 @@ here, so that parser is covered by a fixture test only.
 Tests: LayerTest 23/23 (including "both API layers dead -> the web layer still answers, 12 videos,
 9.8s"), RecipeTest 14/14, NetTest 16/16, test.js 0 errors, test-online.js 0 fails,
 test-catalog.js 0 fails. Screenshots inspected for the ok state and the failure state.
+
+## 2026-12-05 05:15 — v1.9: YouTube intent first (no API key, no waiting)
+
+He said no to an API key, so the recipe path stopped depending on any server to be useful.
+
+- Tapping "وصفات فيديو" fires the YouTube search intent immediately with the Egyptian query
+  ("طريقة عمل <الأكلة> المصري"), so the failure state cannot appear on the primary path.
+- The in-app list is an optional extra: the small link "جرّب تجيب النتايج هنا" under the button
+  runs the v1.8 layers and renders the results if they answer.
+- The dish sheet button is now "شوفها على يوتيوب" and fires the same intent.
+- The recipes path prints no status message any more: on failure it shows a quiet line plus the
+  تفاصيل trace naming the sources that failed. The Wikipedia tab keeps its per-status messages.
+- The old top bar button was removed: it repeated the same intent a second time above the tabs.
+
+Tests: test-online.js rewritten for the new flow (0 fails: no fetch on open, tab fires the intent
+with the Egyptian query, secondary link fetches, cache hit, quiet failure line, no status text in
+the recipes path, per-status messages still on the wiki tab). test.js 0 errors, test-catalog.js
+0 fails. Screenshots inspected for the default state and the in-app list.

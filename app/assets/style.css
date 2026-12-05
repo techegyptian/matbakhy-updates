@@ -409,3 +409,8 @@ input{font-family:inherit}
   cursor: pointer;
 }
 .yt-btn:active { opacity: .85; }
+
+/* الرابط الصغير تحت الزر: النتايج جوه التطبيق اختيارية */
+.yt-more { text-align: center; margin: 6px 0 10px; }
+.yt-more a { color: #8a6b57; font-size: 13px; text-decoration: underline; }
+.online-quiet { color: #7b6a5e; font-size: 13px; text-align: center; margin: 8px 0 4px; }

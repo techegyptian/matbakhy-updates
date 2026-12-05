@@ -717,20 +717,36 @@ function onlineSearch(q){
 }
 
 function setOnlineTab(t){
-  state.otab = t;
   var q = (state.dishQ || '').trim();
-  if(t === 'info' && q.length >= 2 && state.online.q !== q && !state.online.loading){
+  if(t === 'recipes'){
+    /* تاب الوصفات بيفتح يوتيوب على طول — مفيش حالة فشل في الطريق الأساسي */
+    state.otab = 'recipes';
+    renderOnline();
+    openYouTubeSearch(q);
+    return;
+  }
+  state.otab = 'info';
+  if(q.length >= 2 && state.online.q !== q && !state.online.loading){
     wikiSearch(q);
     return;
   }
   renderOnline();
 }
 
-/* آخر طريق مسدود مش موجود: الزر ده بيفتح بحث يوتيوب نفسه في التطبيق */
+/* الطريق الأساسي: يوتيوب على طول، من غير ما نستنى أي سيرفر */
+function ytQuery(dish){
+  var t = (dish || '').trim();
+  return t.length < 2 ? '' : ('طريقة عمل ' + t + ' المصري');
+}
 function ytButton(q){
   var t = (q || '').trim();
   if(t.length < 2) return '';
-  return '<button class="yt-btn" onclick="openYouTube(state.dishQ)">▶ دوّر في يوتيوب</button>';
+  return '<button class="yt-btn" onclick="openYouTubeSearch(state.dishQ)">▶ دوّر على «' + escHtml(t) + '» في يوتيوب</button>';
+}
+function openYouTubeSearch(dish){
+  var q = ytQuery(dish);
+  if(!q) return;
+  openYouTube(q);
 }
 function openYouTube(q){
   q = (q || '').trim();
@@ -751,9 +767,11 @@ function openVideo(id){
 
 function recipeBody(q){
   var r = state.recipes;
-  if(r.loading) return '<div class="online-loading"><span class="spinner"></span> بندوّر على وصفات…</div>';
+  var head = ytButton(q);
+  var more = '<div class="yt-more"><a href="javascript:void(0)" onclick="recipeSearch(state.dishQ)">جرّب تجيب النتايج هنا</a></div>';
+  if(r.loading) return head + '<div class="online-loading"><span class="spinner"></span> بندوّر…</div>';
   if(r.status === 'ok' && r.items.length){
-    var h = '<div class="online-head">وصفات فيديو من يوتيوب</div>';
+    var h = head + '<div class="online-head">نتايج من جوه التطبيق</div>';
     for(var i = 0; i < r.items.length; i++){
       var it = r.items[i];
       var d = durText(it.dur);
@@ -768,14 +786,12 @@ function recipeBody(q){
              '</div>' +
            '</div>';
     }
-    h += ytButton(q);
     h += '<div class="online-license">الفيديوهات من يوتيوب — بالضغط عليها بتفتح في تطبيق يوتيوب.</div>';
     return h;
   }
-  if(r.status === 'empty'){
-    return ytButton(q) + '<div class="online-msg">مفيش وصفات فيديو للكلمة دي. جرّب كلمة تانية زي «طريقة عمل …».</div>';
-  }
-  return ytButton(q) + '<div class="online-msg">' + onlineMsg(r.status) + '</div>' + detailLine(r.detail);
+  if(r.q !== q) return head + more;
+  if(r.status === 'empty') return head + '<div class="online-quiet">مفيش نتايج هنا للكلمة دي.</div>' + more;
+  return head + '<div class="online-quiet">مش عارف أجيب نتايج هنا دلوقتي.</div>' + detailLine(r.detail) + more;
 }
 
 function wikiBody(q){
@@ -813,10 +829,7 @@ function renderOnline(){
   box.innerHTML = '';
   if(!ONLINE_ENABLED || q.length < 2) return;
 
-  bar.innerHTML = '<button class="online-btn" onclick="onlineSearch(state.dishQ)">🌐 دوّر على «' + escHtml(q) + '» في النت</button>';
-
-  var anySame = (state.recipes.q === q) || (state.online.q === q);
-  if(!anySame) return;
+  /* الزر الأساسي جوه التاب، فمفيش زرار تاني فوق يكرره */
 
   var tab = state.otab === 'info' ? 'info' : 'recipes';
   var tabs = '<div class="online-tabs">' +
@@ -846,7 +859,7 @@ function searchDishOnline(){
   var inp = document.getElementById('dishSearch');
   if(inp) inp.value = name;
   renderRecipes();
-  onlineSearch(name);
+  openYouTubeSearch(name);
 }
 
 function sheetFoot(item){
