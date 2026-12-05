@@ -103,3 +103,26 @@ Tests: /tmp/mbtest3 NetTest (16 checks, live endpoints, package com.techegyptian
 reach package-private classify()) and /tmp/kitchen/test-errors.js (all seven statuses render their own
 message + detail). Facts worth remembering: Wikimedia returns 403 for a generic "Java/…" UA and for an
 empty UA; the v1.4 UA passed from this network, so a phone-only failure is more likely TLS or timeout.
+
+## 2026-12-05 04:40 — v1.7 built (recipe video search)
+
+RecipeSearch.java (new): Piped api.piped.private.coffee + pipedapi.ducks.party, Invidious
+invidious.materialio.us, tried in order. Query 1 "طريقة عمل <q> المصري", then query 2
+"طريقة عمل <q>" when the first gives fewer than 3 results or none look Egyptian; merged and
+deduped by video id, capped at 12. Thumbnails from i.ytimg.com/vi/<id>/mqdefault.jpg.
+hq720 is not usable as the primary: for videos without HD thumbs YouTube answers 200 with a
+120px grey placeholder image, so an onerror fallback never fires. mqdefault exists for every
+public video; the <img> falls back to default.jpg.
+
+MainActivity: OnlineBridge.recipes(query, reqId) on a background thread, OnlineBridge.openVideo(id)
+opens vnd.youtube:<id> and falls back to the https watch URL. app.js: recipe tab is the main
+answer, Wikipedia moved to a lazy "معلومات عن المكوّن" tab, 5-minute caches, silent failure with
+the تفاصيل line. Failures reuse OnlineSearch.classify.
+
+Instance sweep 2026-12-05: 200/20 items from api.piped.private.coffee, pipedapi.ducks.party,
+invidious.materialio.us. Dead or blocked: kavin.rocks 521, adminforge 410, reallyaweso.me 502,
+drgns.space 000, leptons.xyz 502, inv.nadeko.net 403, nerdvpn 401, yewtu.be returns a captcha
+page, f5.si 530, melmac 000, jing.rocks / tux.pizza / privacyredirect / artemislena / datura 000.
+
+Tests: RecipeTest 14/14 live (كبسة لحمة ~1.7s), NetTest 16/16, test.js 0 errors,
+test-online.js 0 fails, test-catalog.js 0 fails.

@@ -120,6 +120,45 @@ public class MainActivity extends Activity {
                 }
             }).start();
         }
+
+        /* وصفات فيديو: المصدر الأساسي للبحث */
+        @JavascriptInterface
+        public void recipes(final String query, final String reqId) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String json;
+                    try {
+                        json = RecipeSearch.searchJson(query);
+                    } catch (Throwable t) {
+                        json = "{\"status\":\"offline\",\"source\":\"\",\"detail\":\"\",\"results\":[]}";
+                    }
+                    callJs("window.__mbRecipes", reqId, json);
+                }
+            }).start();
+        }
+
+        /* فتح الفيديو في تطبيق يوتيوب، ولو مش موجود في المتصفح */
+        @JavascriptInterface
+        public void openVideo(final String id) {
+            if (id == null || id.length() == 0) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent yt = new Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:" + id));
+                        startActivity(yt);
+                    } catch (Exception e) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW,
+                                    Uri.parse("https://www.youtube.com/watch?v=" + id)));
+                        } catch (Exception e2) {
+                            Toast.makeText(MainActivity.this, "مفيش تطبيق يوتيوب على الموبايل", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+            });
+        }
     }
 
     private void callJs(final String fn, final String reqId, final String json) {

@@ -547,8 +547,12 @@ window.addEventListener('load', function(){
 
 /* ---------- البحث في النت ---------- */
 state.online = { q: '', status: '', items: [], src: '', detail: '', loading: false, reqId: 0 };
+state.recipes = { q: '', status: '', items: [], src: '', detail: '', loading: false, reqId: 0 };
+state.otab = 'recipes';
 var onlineCache = {};
+var recipeCache = {};
 var onlineSeq = 0;
+var recipeSeq = 0;
 state.sheetSeq = 0;
 state.sheetId = '0';
 state.sheetIdx = -1;
@@ -559,7 +563,95 @@ function escHtml(s){
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function onlineSearch(q){
+var ONLINE_MSG = {
+  offline: 'النت مش متاح دلوقتي. اتأكد إن بيانات الموبايل شغالة وجرّب تاني.',
+  timeout: 'السيرفر اتأخر في الرد. جرّب تاني بعد لحظة.',
+  dns: 'مش عارف يوصل لاسم الموقع. جرّب واي فاي بدل البيانات أو العكس.',
+  tls: 'الاتصال المشفر فشل. جرّب شبكة تانية، ولو كررت نفس المشكلة ابعتلنا التفاصيل.',
+  blocked: 'الموقع رفض الطلب دلوقتي (حماية من الطلبات الكتير). استنى دقيقة وجرّب تاني.',
+  http: 'الموقع رد بخطأ. جرّب تاني بعد شوية.',
+  parse: 'الموقع رد بشكل غير متوقع. جرّب تاني بعد شوية.',
+  busy: 'الموقع مشغول دلوقتي. جرّب تاني بعد شوية.'
+};
+function onlineMsg(status){
+  return ONLINE_MSG[status] || 'مش عارف أجيب نتايج دلوقتي. جرّب تاني بعد شوية.';
+}
+function detailLine(detail){
+  return detail ? '<div class="online-detail">تفاصيل: ' + escHtml(detail) + '</div>' : '';
+}
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function durText(sec){
+  var s = Number(sec) || 0;
+  if(!s) return '';
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? (h + ':' + pad2(m) + ':' + pad2(x)) : (m + ':' + pad2(x));
+}
+function viewsText(v){
+  var n = Number(v) || 0;
+  if(!n) return '';
+  if(n >= 1000000) return (n / 1000000).toFixed(1) + ' مليون مشاهدة';
+  if(n >= 1000) return Math.round(n / 1000) + ' ألف مشاهدة';
+  return n + ' مشاهدة';
+}
+
+/* الفيديوهات: المصدر الأساسي */
+function recipeSearch(q){
+  q = (q || '').trim();
+  if(q.length < 2) return;
+  var now = Date.now();
+  var hit = recipeCache[q];
+  state.recipes.q = q;
+  if(hit && now - hit.at < 5 * 60 * 1000){
+    state.recipes.loading = false;
+    state.recipes.status = hit.status;
+    state.recipes.items = hit.items;
+    state.recipes.src = hit.src;
+    state.recipes.detail = hit.detail;
+    state.recipes.reqId = String(++recipeSeq);
+    renderOnline();
+    return;
+  }
+  state.recipes.loading = true;
+  state.recipes.status = '';
+  state.recipes.items = [];
+  state.recipes.src = '';
+  state.recipes.detail = '';
+  var id = String(++recipeSeq);
+  state.recipes.reqId = id;
+  renderOnline();
+  if(typeof MatbakhyOnline === 'undefined' || !MatbakhyOnline || !MatbakhyOnline.recipes){
+    state.recipes.loading = false;
+    state.recipes.status = 'offline';
+    renderOnline();
+    return;
+  }
+  try{
+    MatbakhyOnline.recipes(q, id);
+  }catch(e){
+    state.recipes.loading = false;
+    state.recipes.status = 'offline';
+    renderOnline();
+  }
+}
+
+window.__mbRecipes = function(id, json){
+  if(String(id) !== String(state.recipes.reqId)) return;
+  var d = null;
+  try{ d = JSON.parse(json); }catch(e){}
+  if(!d){ state.recipes.loading = false; state.recipes.status = 'parse'; renderOnline(); return; }
+  state.recipes.loading = false;
+  state.recipes.status = d.status;
+  state.recipes.items = d.results || [];
+  state.recipes.src = d.source || '';
+  state.recipes.detail = d.detail || '';
+  if(d.status === 'ok' && state.recipes.items.length){
+    recipeCache[state.recipes.q] = { at: Date.now(), status: d.status, items: state.recipes.items, src: state.recipes.src, detail: '' };
+  }
+  renderOnline();
+};
+
+/* المقالات: تاب تاني، مش الإجابة الأساسية */
+function wikiSearch(q){
   q = (q || '').trim();
   if(q.length < 2) return;
   var now = Date.now();
@@ -570,6 +662,7 @@ function onlineSearch(q){
     state.online.status = hit.status;
     state.online.items = hit.items;
     state.online.src = hit.src;
+    state.online.detail = '';
     state.online.reqId = String(++onlineSeq);
     renderOnline();
     return;
@@ -578,6 +671,7 @@ function onlineSearch(q){
   state.online.status = '';
   state.online.items = [];
   state.online.src = '';
+  state.online.detail = '';
   var id = String(++onlineSeq);
   state.online.reqId = id;
   renderOnline();
@@ -600,13 +694,8 @@ window.__mbOnline = function(id, json){
   if(String(id) !== String(state.online.reqId)) return;
   var d = null;
   try{ d = JSON.parse(json); }catch(e){}
+  if(!d){ state.online.loading = false; state.online.status = 'parse'; renderOnline(); return; }
   state.online.loading = false;
-  if(!d || !d.status){
-    state.online.status = 'offline';
-    state.online.items = [];
-    renderOnline();
-    return;
-  }
   state.online.status = d.status;
   state.online.items = d.results || [];
   state.online.src = d.source || '';
@@ -617,29 +706,68 @@ window.__mbOnline = function(id, json){
   renderOnline();
 };
 
-function renderOnline(){
-  var bar = document.getElementById('onlineBar');
-  var box = document.getElementById('onlineBox');
-  if(!bar || !box) return;
+/* البحث كله: الفيديوهات أول، والمقالات لما يتطلبها */
+function onlineSearch(q){
+  q = (q || '').trim();
+  if(q.length < 2) return;
+  state.otab = 'recipes';
+  recipeSearch(q);
+  if(state.online.q && state.online.q !== q) { state.online.items = []; state.online.status = ''; state.online.q = ''; }
+  renderOnline();
+}
+
+function setOnlineTab(t){
+  state.otab = t;
   var q = (state.dishQ || '').trim();
-  bar.innerHTML = '';
-  box.innerHTML = '';
-  if(!ONLINE_ENABLED || q.length < 2) return;
-
-  var o = state.online;
-  var same = (o.q === q);
-
-  if(!(o.loading && same)){
-    bar.innerHTML = '<button class="online-btn" onclick="onlineSearch(state.dishQ)">🌐 دوّر على «' + escHtml(q) + '» في النت</button>';
-  }
-  if(!same) return;
-
-  if(o.loading){
-    box.innerHTML = '<div class="online-loading"><span class="spinner"></span> بندوّر في النت…</div>';
+  if(t === 'info' && q.length >= 2 && state.online.q !== q && !state.online.loading){
+    wikiSearch(q);
     return;
   }
+  renderOnline();
+}
+
+function openVideo(id){
+  if(!id) return;
+  if(typeof MatbakhyOnline !== 'undefined' && MatbakhyOnline && MatbakhyOnline.openVideo){
+    try{ MatbakhyOnline.openVideo(id); return; }catch(e){}
+  }
+  try{ window.open('https://www.youtube.com/watch?v=' + encodeURIComponent(id), '_blank'); }catch(e){}
+}
+
+function recipeBody(q){
+  var r = state.recipes;
+  if(r.loading) return '<div class="online-loading"><span class="spinner"></span> بندوّر على وصفات…</div>';
+  if(r.status === 'ok' && r.items.length){
+    var h = '<div class="online-head">وصفات فيديو من يوتيوب</div>';
+    for(var i = 0; i < r.items.length; i++){
+      var it = r.items[i];
+      var d = durText(it.dur);
+      var vw = viewsText(it.v);
+      h += '<div class="vid-card" onclick="openVideo(\'' + escHtml(it.id) + '\')">' +
+             '<div class="vid-thumb"><img src="' + escHtml(it.th) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=this.src.replace(\'mqdefault\',\'default\')">' +
+               (d ? '<span class="vid-dur">' + d + '</span>' : '') + '</div>' +
+             '<div class="vid-meta">' +
+               '<div class="vid-title">' + escHtml(it.t) + '</div>' +
+               '<div class="vid-ch">' + escHtml(it.ch || '') + '</div>' +
+               '<div class="vid-sub">' + [vw, it.w ? escHtml(it.w) : ''].filter(function(x){ return x; }).join(' • ') + '</div>' +
+             '</div>' +
+           '</div>';
+    }
+    h += '<div class="online-license">الفيديوهات من يوتيوب — بالضغط عليها بتفتح في تطبيق يوتيوب.</div>';
+    return h;
+  }
+  if(r.status === 'empty'){
+    return '<div class="online-msg">مفيش وصفات فيديو للكلمة دي. جرّب كلمة تانية زي «طريقة عمل …».</div>';
+  }
+  return '<div class="online-msg">' + onlineMsg(r.status) + '</div>' + detailLine(r.detail);
+}
+
+function wikiBody(q){
+  var o = state.online;
+  if(o.q !== q) return '<div class="online-msg">اضغط على التاب ده تاني لو عايز معلومات عن المكوّن.</div>';
+  if(o.loading) return '<div class="online-loading"><span class="spinner"></span> بندوّر في المقالات…</div>';
   if(o.status === 'ok' && o.items.length){
-    var h = '<div class="online-head">نتايج من النت</div>';
+    var h = '';
     for(var i = 0; i < o.items.length; i++){
       var it = o.items[i];
       var srcLine = it.u
@@ -654,28 +782,33 @@ function renderOnline(){
     h += '<div class="online-license">المحتوى من ويكيبيديا تحت رخصة ' +
          '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> — ' +
          'اضغط على اسم المصدر تفتح المقال الأصلي.</div>';
-    box.innerHTML = h;
-    return;
+    return h;
   }
-  if(o.status === 'empty'){
-    box.innerHTML = '<div class="online-msg">مفيش نتايج للكلمة دي على النت.</div>';
-    return;
-  }
-  var MSG = {
-    offline: 'النت مش متاح دلوقتي. اتأكد إن بيانات الموبايل شغالة وجرّب تاني.',
-    timeout: 'السيرفر اتأخر في الرد. جرّب تاني بعد لحظة.',
-    dns: 'مش عارف يوصل لاسم الموقع. جرّب واي فاي بدل البيانات أو العكس.',
-    tls: 'الاتصال المشفر فشل. جرّب شبكة تانية، ولو كررت نفس المشكلة ابعتلنا التفاصيل.',
-    blocked: 'الموقع رفض الطلب دلوقتي (حماية من الطلبات الكتير). استنى دقيقة وجرّب تاني.',
-    http: 'الموقع رد بخطأ. جرّب تاني بعد شوية.',
-    parse: 'الموقع رد بشكل غير متوقع. جرّب تاني بعد شوية.',
-    busy: 'الموقع مشغول دلوقتي. جرّب تاني بعد شوية.'
-  };
-  var msg = MSG[o.status] || 'مش عارف أجيب نتايج دلوقتي. جرّب تاني بعد شوية.';
-  var det = o.detail ? '<div class="online-detail">تفاصيل: ' + escHtml(o.detail) + '</div>' : '';
-  box.innerHTML = '<div class="online-msg">' + msg + '</div>' + det;
+  if(o.status === 'empty') return '<div class="online-msg">مفيش مقال للكلمة دي.</div>';
+  return '<div class="online-msg">' + onlineMsg(o.status) + '</div>' + detailLine(o.detail);
 }
 
+function renderOnline(){
+  var bar = document.getElementById('onlineBar');
+  var box = document.getElementById('onlineBox');
+  if(!bar || !box) return;
+  var q = (state.dishQ || '').trim();
+  bar.innerHTML = '';
+  box.innerHTML = '';
+  if(!ONLINE_ENABLED || q.length < 2) return;
+
+  bar.innerHTML = '<button class="online-btn" onclick="onlineSearch(state.dishQ)">🌐 دوّر على «' + escHtml(q) + '» في النت</button>';
+
+  var anySame = (state.recipes.q === q) || (state.online.q === q);
+  if(!anySame) return;
+
+  var tab = state.otab === 'info' ? 'info' : 'recipes';
+  var tabs = '<div class="online-tabs">' +
+      '<button class="otab' + (tab === 'recipes' ? ' on' : '') + '" onclick="setOnlineTab(\'recipes\')">وصفات فيديو</button>' +
+      '<button class="otab' + (tab === 'info' ? ' on' : '') + '" onclick="setOnlineTab(\'info\')">معلومات عن المكوّن</button>' +
+    '</div>';
+  box.innerHTML = tabs + '<div class="online-body">' + (tab === 'recipes' ? recipeBody(q) : wikiBody(q)) + '</div>';
+}
 function searchIngredientOnline(){
   var q = (state.q || '').trim();
   if(q.length < 2) return;
