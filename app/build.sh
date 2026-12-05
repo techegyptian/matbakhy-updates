@@ -23,7 +23,12 @@ VN=${VN:?set VN (versionName, e.g. 1.4)}
 
 rm -rf build && mkdir -p build/gen build/classes build/dex
 $BT/aapt2 compile --dir res -o build/res.zip
-$BT/aapt2 link -o build/base.apk -I $JAR --manifest AndroidManifest.xml -R build/res.zip \
+# the manifest carries the version, so stamp it from VC/VN before linking
+sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"${VC}\"/" \
+    -e "s/android:versionName=\"[^\"]*\"/android:versionName=\"${VN}\"/" \
+    AndroidManifest.xml > build/AndroidManifest.xml
+grep -q "android:versionCode=\"${VC}\"" build/AndroidManifest.xml || { echo "ERROR: could not stamp versionCode ${VC}"; exit 1; }
+$BT/aapt2 link -o build/base.apk -I $JAR --manifest build/AndroidManifest.xml -R build/res.zip \
   -A assets --java build/gen --min-sdk-version 21 --target-sdk-version 34 \
   --version-code ${VC} --version-name ${VN} --auto-add-overlay
 $JDK/bin/javac -encoding UTF-8 --release 8 -classpath $JAR -d build/classes \
@@ -41,5 +46,8 @@ $BT/apksigner sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
   --out build/matbakhy-${VN}.apk build/aligned.apk
 $BT/apksigner verify --print-certs build/matbakhy-${VN}.apk
 echo "---"
-$BT/aapt dump badging build/matbakhy-${VN}.apk | head -4
+BADGING=$($BT/aapt dump badging build/matbakhy-${VN}.apk | head -1)
+echo "$BADGING" | grep -q "versionCode='${VC}'" || { echo "ERROR: APK versionCode is not ${VC}: $BADGING"; exit 1; }
+echo "$BADGING" | grep -q "versionName='${VN}'" || { echo "ERROR: APK versionName is not ${VN}: $BADGING"; exit 1; }
+echo "$BADGING"
 ls -la build/matbakhy-${VN}.apk

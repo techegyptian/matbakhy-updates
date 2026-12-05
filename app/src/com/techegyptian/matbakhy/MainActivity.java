@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -53,9 +54,62 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.parseColor("#FFF7EF"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient());
+        /* البحث في النت: الشبكة في جافا، والواجهة بتستلم النتيجة بالعربي */
+        web.addJavascriptInterface(new OnlineBridge(), "MatbakhyOnline");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
         checkForUpdate();
+    }
+
+    /* ---------- البحث في النت ---------- */
+
+    public class OnlineBridge {
+
+        @JavascriptInterface
+        public void search(final String query, final String reqId) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String json;
+                    try {
+                        json = OnlineSearch.searchJson(query);
+                    } catch (Throwable t) {
+                        json = "{\"status\":\"offline\",\"source\":\"\",\"results\":[]}";
+                    }
+                    callJs("window.__mbOnline", reqId, json);
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void summary(final String title, final String reqId) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String json;
+                    try {
+                        json = OnlineSearch.summaryJson(title);
+                    } catch (Throwable t) {
+                        json = "{\"status\":\"none\"}";
+                    }
+                    callJs("window.__mbSummary", reqId, json);
+                }
+            }).start();
+        }
+    }
+
+    private void callJs(final String fn, final String reqId, final String json) {
+        final String js = fn + "(" + MiniJson.quote(reqId) + "," + json + ");";
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (web != null) web.evaluateJavascript(js, null);
+                } catch (Throwable t) {
+                    /* الواجهة مش موجودة — مفيش حاجة نعملها */
+                }
+            }
+        });
     }
 
     /* ---------- التحديث ---------- */

@@ -6,6 +6,13 @@ WebView app. `assets/` is the whole UI (index.html, style.css, app.js, data.js).
 
 `assets/data.js` is generated from `../batches` by `../gen.js`.
 
+Online search: `OnlineSearch` (Java) queries Arabic Wikipedia (fallback: Wikipedia
+opensearch, then Wikidata) on a background thread and hands JSON to the WebView
+through the `MatbakhyOnline` JavascriptInterface; `MiniJson` parses the replies.
+All user-facing text lives in `assets/app.js`. Nothing on the network path can
+block the offline library: failures come back as status offline/busy and the UI
+explains them in Arabic.
+
 ## Building and shipping a new version
 
 1. `VC=<versionCode> VN=<versionName> ./build.sh` (needs JDK 17 at /tmp/jdk and the
@@ -20,4 +27,6 @@ WebView app. `assets/` is the whole UI (index.html, style.css, app.js, data.js).
    `version.json` in the repo root to the new version / versionCode / APK url.
    `version.json` is what the app's in-app update check reads; bump it only after
    the APK asset exists, or users get a dead link.
-5. Run `node test.js` (jsdom smoke test) before publishing. It should print 0 errors.
+5. Run `node test.js` (jsdom smoke test, expect 0 errors) and
+   `node test-online.js` (online-search UI with a stubbed bridge, expect FAILS 0)
+   before publishing. `npm i` first if node_modules is missing.

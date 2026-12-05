@@ -334,3 +334,38 @@ input{font-family:inherit}
 .cat .cnt{opacity:.6;font-size:12px;margin-inline-start:3px}
 .more-btn{display:none;margin:8px 16px 0;width:calc(100% - 32px)}
 .online-btn{margin-top:14px;border:1px dashed #E0C9B6}
+
+/* ===== البحث في النت ===== */
+#onlineBar{margin:2px 0 10px}
+.online-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#fff;border:1px dashed #FFC7A8;color:var(--brand);
+  font-weight:700;font-size:13.5px;padding:10px 14px;border-radius:14px;
+  box-shadow:var(--shadow-soft);
+}
+.online-btn:active{transform:scale(.97)}
+.online-head{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
+.online-card{
+  background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:10px;
+  box-shadow:var(--shadow-soft);border:1px solid var(--line);
+}
+.online-card:active{transform:scale(.985)}
+.online-title{font-weight:800;font-size:15.5px;margin-bottom:4px}
+.online-snip{font-size:13px;color:var(--muted);line-height:1.6}
+.online-src{font-size:11.5px;color:var(--brand);margin-top:6px;font-weight:700}
+.online-msg{font-size:13.5px;color:var(--muted);text-align:center;padding:18px 8px}
+.online-loading{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13.5px;padding:18px 8px}
+.spinner{width:16px;height:16px;border:2px solid #F1E1D3;border-top-color:var(--brand);border-radius:50%;display:inline-block;animation:mbspin .8s linear infinite}
+@keyframes mbspin{to{transform:rotate(360deg)}}
+
+#onlineSheet{position:fixed;inset:0;z-index:95;background:rgba(43,27,18,.45);display:none;align-items:flex-end;justify-content:center}
+#onlineSheet.on{display:flex}
+.sheet-card{
+  background:var(--bg);width:100%;max-width:560px;max-height:82vh;overflow:auto;
+  border-radius:26px 26px 0 0;padding:18px 18px 30px;
+  animation:mbsheet .3s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes mbsheet{from{transform:translateY(40px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sheet-title{font-weight:800;font-size:19px}
+.sheet-text{font-size:15px;line-height:1.85;color:var(--ink);white-space:pre-wrap}

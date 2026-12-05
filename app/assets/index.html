@@ -95,7 +95,7 @@
       </div>
 
       <div class="tip-box" id="dishTip"></div>
-      <button class="ghost-btn wide online-btn" id="btnOnline" style="display:none" onclick="toast(&apos;الإنترنت لسه مش متفعّل في النسخة دي&apos;)">هاتها من النت 🌐</button>
+      <button class="ghost-btn wide online-btn" id="btnOnline" style="display:none" onclick="searchDishOnline()">هاتها من النت 🌐</button>
       <div class="pad-bottom-big"></div>
     </div>
     <button class="cta" id="btnCook" onclick="startCook()">يلا نطبخ 🍳</button>
@@ -145,7 +145,7 @@
 
     <div class="about">
       <div class="about-emoji">🍲</div>
-      <div class="about-txt">مطبخي — الإصدار 1.3<br>شغّال من غير إنترنت، ومحتواه عربي مصري.</div>
+      <div class="about-txt">مطبخي — الإصدار 1.4<br>شغّال من غير إنترنت، ومحتواه عربي مصري.</div>
     </div>
     <div class="pad-bottom"></div>
   </section>
@@ -163,8 +163,10 @@
     <div class="search-wrap">
       <input id="dishSearch" type="search" placeholder="دوّر على أكلة… مثلًا: كشري" autocomplete="off" oninput="setDishQuery(this.value)">
     </div>
+    <div id="onlineBar"></div>
     <div class="cats" id="cuisineChips"></div>
     <div class="list" id="recipeList"></div>
+    <div id="onlineBox"></div>
     <button class="ghost-btn wide more-btn" id="moreBtn" onclick="moreRecipes()">شوف أكتر</button>
     <div class="pad-bottom"></div>
   </section>
@@ -194,6 +196,16 @@
   <div class="cook-btns">
     <button class="ghost-btn" id="cookPrev" onclick="cookNav(-1)">السابق</button>
     <button class="cta wide" id="cookNext" onclick="cookNav(1)">اللي بعده</button>
+  </div>
+</div>
+
+<div id="onlineSheet">
+  <div class="sheet-card">
+    <div class="sheet-top">
+      <div class="sheet-title" id="sheetTitle">—</div>
+      <button class="icon-btn" onclick="closeOnlineSheet()">✕</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
   </div>
 </div>
 
