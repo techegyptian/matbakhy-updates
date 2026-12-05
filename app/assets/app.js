@@ -130,7 +130,9 @@ function setCat(id){ state.cat = id; renderCats(); renderGrid(); }
 function renderGrid(){
   var box = document.getElementById('ingGrid');
   var q = norm(state.q);
-  var browsing = !q && !state.showAll;
+  var hasCore = false;
+  for(var c0=0;c0<ING.length;c0++){ if(ING[c0].core){ hasCore = true; break; } }
+  var browsing = !q && !state.showAll && hasCore;
   var list = [];
   for(var i=0;i<ING.length;i++){
     var it = ING[i];

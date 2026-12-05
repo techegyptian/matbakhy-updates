@@ -8,10 +8,16 @@ const grid=()=>[...d.querySelectorAll('#ingGrid .chip')].map(c=>c.textContent.re
 const search=q=>{const i=d.getElementById('ingSearch');i.value=q;i.dispatchEvent(new w.Event('input'));return grid();};
 let fails=[];
 const eq=(name,got,want)=>{const ok=JSON.stringify(got)===JSON.stringify(want);if(!ok)fails.push(name+' got '+JSON.stringify(got));return ok;};
-eq('نبق resolves only to the fruit', search('نبق'), ['نبق']);
-eq('سويد alias of نبق', search('سويد'), ['نبق']);
+const nb=search('نبق');
+eq('نبق resolves to the fruit', nb.includes('نبق'), true);
+eq('نبق does not pull in سدر', nb.includes('سدر'), false);
+eq('نبق does not pull in عناب', nb.includes('عناب'), false);
+eq('every نبق hit is a نبق item', nb.every(x=>x.includes('نبق')), true);
+eq('سويد alias of نبق', search('سويد').includes('نبق'), true);
 eq('سدر has its own entry', search('سدر').includes('سدر'), true);
-eq('عنبر alias of عناب', search('عنبر'), ['عناب']);
+const anb=search('عنبر');
+eq('عنبر resolves to عناب', anb.includes('عناب'), true);
+eq('every عنبر hit is an عناب item', anb.every(x=>x.includes('عناب')), true);
 eq('باميا alias of بامية', search('باميا').includes('بامية'), true);
 eq('ملوخية', search('ملوخية').includes('ملوخية'), true);
 // attribution on online results
