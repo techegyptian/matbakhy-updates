@@ -86,3 +86,20 @@ links open in the phone browser (MainActivity.openOutside). Offline catalog carr
 
 Next, if the owner wants more breadth: keep adding verified entries to extra_*.json (spice blends,
 regional fish/cheese names, dried/pickled pantry items give the best yield) and re-run the pipeline.
+
+## 2026-12-05 04:25 — v1.6 shipped (online search failure classification)
+
+Release https://github.com/techegyptian/matbakhy-updates/releases/tag/v1.6
+APK matbakhy-v1.6.apk, 292,328 bytes, sha256 b94e692a740f0f2eaaf066c7ac13c2f0d717a9050c356565d54ed10ee127ac0b
+versionCode 7 / 1.6, same key. version.json at commit 45ad1d2.
+
+OnlineSearch.java rewritten: statuses offline/timeout/dns/tls/blocked/http/parse with Arabic messages,
+descriptive UA (URL + contact email), gzip, host fallbacks (ar.wikipedia.org -> ar.m.wikipedia.org ->
+www.wikipedia.org, then Wikidata), HEAD probe to www.wikipedia.org to separate "no data" from
+"endpoint failed", explicit TLSv1.2/1.3 socket factory, 8s connect / 10s read, and a "تفاصيل" line
+carrying the HTTP code / exception / host.
+
+Tests: /tmp/mbtest3 NetTest (16 checks, live endpoints, package com.techegyptian.matbakhy so it can
+reach package-private classify()) and /tmp/kitchen/test-errors.js (all seven statuses render their own
+message + detail). Facts worth remembering: Wikimedia returns 403 for a generic "Java/…" UA and for an
+empty UA; the v1.4 UA passed from this network, so a phone-only failure is more likely TLS or timeout.
