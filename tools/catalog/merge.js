@@ -16,9 +16,13 @@ function norm(s) {
     .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ');
 }
 
-eval(fs.readFileSync(SRC, 'utf8'));
-const catsOut = CATS;
-const ing = ING;
+const loadJS = p => new Function(fs.readFileSync(p, 'utf8') + '; return {CATS: CATS, ING: ING};')();
+const src = loadJS(SRC);
+const catsOut = src.CATS;
+const ing = src.ING;
+const ORIG = '/tmp/lib/catalog.orig.js';
+const coreNames = new Set((fs.existsSync(ORIG) ? loadJS(ORIG).ING : ing).map(i => i.n));
+for (const i of ing) { if (coreNames.has(i.n)) i.core = 1; else delete i.core; }
 const before = ing.length;
 const index = new Map(ing.map(i => [norm(i.n), i]));
 let added = 0, mergedAlias = 0, skipped = 0;

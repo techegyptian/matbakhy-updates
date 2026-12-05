@@ -130,10 +130,12 @@ function setCat(id){ state.cat = id; renderCats(); renderGrid(); }
 function renderGrid(){
   var box = document.getElementById('ingGrid');
   var q = norm(state.q);
+  var browsing = !q && !state.showAll;
   var list = [];
   for(var i=0;i<ING.length;i++){
     var it = ING[i];
     if(state.cat !== 'all' && it.c !== state.cat) continue;
+    if(browsing && !it.core) continue;
     if(q){
       var hit = norm(it.n).indexOf(q) !== -1;
       if(!hit && it.a){ for(var k=0;k<it.a.length;k++){ if(norm(it.a[k]).indexOf(q) !== -1){ hit = true; break; } } }
@@ -156,7 +158,16 @@ function renderGrid(){
     html += '<button class="chip' + (on ? ' on' : '') + '" onclick="toggleIng(\'' + it2.n + '\')">' +
             '<span class="ic">' + it2.e + '</span>' + it2.n + '</button>';
   }
+  if(!q){
+    html += '<div class="grid-more"><button onclick="toggleAllIngs()">' +
+            (state.showAll ? 'رجّع المكونات الأساسية' : 'شوف كل المكونات (' + ING.length + ')') +
+            '</button><div class="grid-hint">أو اكتب اسم المكوّن في البحث — بيدوّر في ' + ING.length + ' مكوّن بالاسم أو بالاسم التاني</div></div>';
+  }
   box.innerHTML = html;
+}
+function toggleAllIngs(){
+  state.showAll = !state.showAll;
+  renderGrid();
 }
 function toggleIng(name){
   var i = state.have.indexOf(name);
