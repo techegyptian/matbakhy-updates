@@ -1,0 +1,5 @@
+SELECT ?item ?itemLabel ?clsLabel WHERE {
+  VALUES ?root { wd:Q25403900 wd:Q11004 wd:Q3314483 wd:Q42527 }
+  ?item wdt:P31/wdt:P279* ?root .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "ar". }
+} LIMIT 12

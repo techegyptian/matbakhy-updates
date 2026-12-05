@@ -1,0 +1,50 @@
+# Ingredient catalog expansion — build notes
+
+Goal (owner's request): "ضيف كل مكونات العالم" — several thousand ingredients with Arabic
+names, aliases/spelling variants and a type tag, seeded from a public open taxonomy, kept
+as a compact text asset. نبق، سدر، عنبر and similar regional items must resolve.
+
+Current state: 362 curated ingredients in `catalog.js`. Shipped v1.4 does not change them.
+
+## Sources tried, and what they actually give
+
+1. **Open Food Facts ingredients taxonomy** (public, JSON, ~3.8 MB)
+   `https://static.openfoodfacts.org/data/taxonomies/ingredients.json`
+   - 6,899 entries, but only **910 have an Arabic name** (`name.ar`).
+   - Coverage check failed the owner's own test: نبق 0, سدر 0, عناب 0, ملوخية 0, بامية 0.
+   - Useful as a *supplement* (it has good parent/child structure for type tags), not as the seed.
+
+2. **Wikidata SPARQL** `https://query.wikidata.org/sparql`
+   - Deep subclass walks (`wdt:P31/wdt:P279*` from food/vegetable/fruit/spice roots) time out (HTTP 504).
+   - Direct `wdt:P31` with a VALUES list of ~14 food classes returns 3,000 rows but only **408 with an
+     Arabic label**, and they mix in dishes (كفتة إسلامة) and species names rather than ingredients.
+   - Verdict: usable only for enriching specific items (نبق، سدر، عنبر have good ar labels + aliases),
+     not for bulk seeding in one request.
+
+3. **Arabic Wikipedia category trees** (best Arabic coverage)
+   `action=query&list=categorymembers` over تصنيف:خضروات/فواكه/توابل/أعشاب/بقوليات/لحوم/أسماك/أجبان/مكسرات…
+   - Needs a **paced crawl**: 0.12 s between calls got HTTP 429 within ~40 requests. Use ≥1 s per
+     request, save progress incrementally, and expect to run it over several minutes.
+   - Category trees include non-ingredients that must be filtered out: e.g.
+     `تصنيف:أمراض الخضراوات` (plant diseases), قوائم, dishes, companies, cultivars.
+   - Aliases come from `prop=redirects` (e.g. نبق → النبق, Rhamnus), 50 titles per call.
+
+## Plan for the catalog version (v1.5)
+
+1. Paced crawl of ~30 Arabic Wikipedia food categories, depth ≤2, writing partial results every
+   category so a killed run can resume (`tools/catalog/crawl.py` is the starting point).
+2. Filter: drop titles matching أمراض|قائمة|شركة|مطعم|حرب|محمية|متحف|نادي|سنوات|قرن, keep nouns.
+3. Map each root category to the app's type tags: veg / protein / dairy / carb / spice / pantry.
+4. Enrich aliases from Wikipedia redirects, plus the Arabic label + altLabels of the matching
+   Wikidata item where one exists (needed for نبق/سدر/عنبر).
+5. Emit a compact asset, one line per ingredient: `name|emoji|type|alias,alias` (~60 bytes each;
+   3,000 entries ≈ 180 KB raw, far less after APK compression).
+6. UI: a wall of 3,000 chips is unusable, so the home grid must become search-first —
+   show the curated 362 (the ones dishes actually use) plus a hint, and search across everything.
+   Dishes keep matching only on real dish ingredients, so nothing in the offline flow changes.
+7. Validate: every dish ingredient still resolves; نبق/سدر/عنبر searchable; jsdom + online tests green.
+
+## Useful commands
+
+- `node validate.js` — dish library validation (must stay 0 errors, 3,003 dishes).
+- `node test.js` and `node test-online.js` in `app/` — UI smoke tests (expect 0 errors / FAILS 0).
