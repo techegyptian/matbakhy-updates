@@ -11,7 +11,7 @@ import json, os, sys, time, urllib.parse, urllib.request
 API = 'https://ar.wikipedia.org/w/api.php'
 UA = 'matbakhy-build/1.0 (offline cookbook ingredient catalog; contact techegyptian)'
 STATE = '/tmp/ing_crawl.json'
-PACE = 1.1  # seconds between requests; faster gets HTTP 429
+PACE = float(os.environ.get('MB_PACE', '2.2'))
 _last = [0.0]
 
 
