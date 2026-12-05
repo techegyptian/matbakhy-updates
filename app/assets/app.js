@@ -726,6 +726,21 @@ function setOnlineTab(t){
   renderOnline();
 }
 
+/* آخر طريق مسدود مش موجود: الزر ده بيفتح بحث يوتيوب نفسه في التطبيق */
+function ytButton(q){
+  var t = (q || '').trim();
+  if(t.length < 2) return '';
+  return '<button class="yt-btn" onclick="openYouTube(state.dishQ)">▶ دوّر في يوتيوب</button>';
+}
+function openYouTube(q){
+  q = (q || '').trim();
+  if(q.length < 2) return;
+  if(typeof MatbakhyOnline !== 'undefined' && MatbakhyOnline && MatbakhyOnline.youtubeSearch){
+    try{ MatbakhyOnline.youtubeSearch(q); return; }catch(e){}
+  }
+  try{ window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank'); }catch(e){}
+}
+
 function openVideo(id){
   if(!id) return;
   if(typeof MatbakhyOnline !== 'undefined' && MatbakhyOnline && MatbakhyOnline.openVideo){
@@ -749,17 +764,18 @@ function recipeBody(q){
              '<div class="vid-meta">' +
                '<div class="vid-title">' + escHtml(it.t) + '</div>' +
                '<div class="vid-ch">' + escHtml(it.ch || '') + '</div>' +
-               '<div class="vid-sub">' + [vw, it.w ? escHtml(it.w) : ''].filter(function(x){ return x; }).join(' • ') + '</div>' +
+               '<div class="vid-sub">' + (it.sub ? escHtml(it.sub) : [vw, it.w ? escHtml(it.w) : ''].filter(function(x){ return x; }).join(' • ')) + '</div>' +
              '</div>' +
            '</div>';
     }
+    h += ytButton(q);
     h += '<div class="online-license">الفيديوهات من يوتيوب — بالضغط عليها بتفتح في تطبيق يوتيوب.</div>';
     return h;
   }
   if(r.status === 'empty'){
-    return '<div class="online-msg">مفيش وصفات فيديو للكلمة دي. جرّب كلمة تانية زي «طريقة عمل …».</div>';
+    return ytButton(q) + '<div class="online-msg">مفيش وصفات فيديو للكلمة دي. جرّب كلمة تانية زي «طريقة عمل …».</div>';
   }
-  return '<div class="online-msg">' + onlineMsg(r.status) + '</div>' + detailLine(r.detail);
+  return ytButton(q) + '<div class="online-msg">' + onlineMsg(r.status) + '</div>' + detailLine(r.detail);
 }
 
 function wikiBody(q){

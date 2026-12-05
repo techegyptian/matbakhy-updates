@@ -159,6 +159,31 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        /* آخر طريق: بحث يوتيوب نفسه جوه تطبيق يوتيوب، مش محتاج أي سيرفر */
+        @JavascriptInterface
+        public void youtubeSearch(final String query) {
+            final String q = query == null ? "" : query.trim();
+            if (q.length() == 0) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    String url = "https://www.youtube.com/results?search_query=" + Uri.encode(q);
+                    try {
+                        Intent yt = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        yt.setPackage("com.google.android.youtube");
+                        startActivity(yt);
+                    } catch (Exception e) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                        } catch (Exception e2) {
+                            Toast.makeText(MainActivity.this,
+                                    "مفيش تطبيق يوتيوب ولا متصفح على الموبايل", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+            });
+        }
     }
 
     private void callJs(final String fn, final String reqId, final String json) {

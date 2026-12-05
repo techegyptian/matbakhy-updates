@@ -126,3 +126,37 @@ page, f5.si 530, melmac 000, jing.rocks / tux.pizza / privacyredirect / artemisl
 
 Tests: RecipeTest 14/14 live (كبسة لحمة ~1.7s), NetTest 16/16, test.js 0 errors,
 test-online.js 0 fails, test-catalog.js 0 fails.
+
+## 2026-12-05 04:45 — v1.8: layered sources (the phone failure explained)
+
+His v1.7 install showed "الموقع رد بشكل غير متوقع" on the recipe tab. That message is the
+`parse` kind, and in v1.7 `parse` was treated as fatal: the first instance that answered 200 with
+something that was not the expected JSON (a Cloudflare / captcha page is the usual one) ended the
+whole search, so the two instances behind it were never tried. Fixed: no kind is fatal any more.
+Every source that fails is recorded and the next one is tried.
+
+Layers, in order (each skipped once there are 3 results):
+  1. Piped instances from Instances.java
+  2. Invidious instances from Instances.java
+  3. YouTube's own results page — keyless; the page carries its data in `var ytInitialData = '...'`,
+     a \x-escaped JSON literal that is unescaped and parsed. Handles both videoRenderer (desktop)
+     and videoWithContextRenderer (mobile). This is the layer that answers when the API instances
+     are blocked, and it carries titles, channels, durations and the localized view/age line.
+  4. Bing: the RSS form of the results page, then the page itself for plain watch links.
+  5. DuckDuckGo's no-JS page, following its uddg redirect to the watch url.
+  Plus an always-available button "دوّر في يوتيوب" that fires an intent to the YouTube app's own
+  search, so a total server outage still gets him to the recipe in one tap.
+
+Instances.java is generated at build time by tools/instances.py, which runs the real query against
+every candidate and keeps only the ones that answer with usable JSON; a 200 with the wrong shape
+counts as a failure there too. Build keeps the committed list when the sweep finds nothing.
+
+Live, from this network (2026-12-05): piped api.piped.private.coffee + pipedapi.ducks.party and
+invidious invidious.materialio.us answer; the other 19 candidates are dead (502/521/410/530/403/000
+or a captcha page). YouTube's results page answers (17 videos, first = the Omar's Cooking كبسة at
+3:30). Bing returned no YouTube links for Arabic queries. DuckDuckGo's html endpoint times out from
+here, so that parser is covered by a fixture test only.
+
+Tests: LayerTest 23/23 (including "both API layers dead -> the web layer still answers, 12 videos,
+9.8s"), RecipeTest 14/14, NetTest 16/16, test.js 0 errors, test-online.js 0 fails,
+test-catalog.js 0 fails. Screenshots inspected for the ok state and the failure state.
