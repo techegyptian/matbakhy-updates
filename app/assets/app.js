@@ -134,7 +134,11 @@ function renderGrid(){
   for(var i=0;i<ING.length;i++){
     var it = ING[i];
     if(state.cat !== 'all' && it.c !== state.cat) continue;
-    if(q && norm(it.n).indexOf(q) === -1) continue;
+    if(q){
+      var hit = norm(it.n).indexOf(q) !== -1;
+      if(!hit && it.a){ for(var k=0;k<it.a.length;k++){ if(norm(it.a[k]).indexOf(q) !== -1){ hit = true; break; } } }
+      if(!hit) continue;
+    }
     list.push(it);
   }
   if(!list.length){
@@ -624,12 +628,18 @@ function renderOnline(){
     var h = '<div class="online-head">نتايج من النت</div>';
     for(var i = 0; i < o.items.length; i++){
       var it = o.items[i];
+      var srcLine = it.u
+        ? '<a href="' + escHtml(it.u) + '">' + escHtml(it.src || 'المصدر') + '</a>'
+        : escHtml(it.src || '');
       h += '<div class="online-card" onclick="openOnlineItem(' + i + ')">' +
              '<div class="online-title">' + escHtml(it.t) + '</div>' +
              (it.s ? '<div class="online-snip">' + escHtml(it.s) + '</div>' : '') +
-             '<div class="online-src">' + escHtml(it.src || '') + '</div>' +
+             '<div class="online-src">' + srcLine + '</div>' +
            '</div>';
     }
+    h += '<div class="online-license">المحتوى من ويكيبيديا تحت رخصة ' +
+         '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> — ' +
+         'اضغط على اسم المصدر تفتح المقال الأصلي.</div>';
     box.innerHTML = h;
     return;
   }
@@ -668,6 +678,14 @@ function searchDishOnline(){
   onlineSearch(name);
 }
 
+function sheetFoot(item){
+  return '<div class="sheet-src">' +
+    (item && item.u ? '<a href="' + escHtml(item.u) + '">اقرأ المقال كامل على ويكيبيديا</a>' : '') +
+    ' — النص ده من ويكيبيديا تحت رخصة ' +
+    '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>' +
+    '</div>';
+}
+
 function openOnlineItem(i){
   var it = state.online.items[i];
   if(!it) return;
@@ -679,14 +697,14 @@ function openOnlineItem(i){
   document.getElementById('onlineSheet').classList.add('on');
   if(typeof MatbakhyOnline === 'undefined' || !MatbakhyOnline || !MatbakhyOnline.summary){
     document.getElementById('sheetBody').innerHTML =
-      '<div class="sheet-text">' + escHtml(it.s || 'مش عارف أجيب التفاصيل دلوقتي.') + '</div>';
+      '<div class="sheet-text">' + escHtml(it.s || 'مش عارف أجيب التفاصيل دلوقتي.') + '</div>' + sheetFoot(it);
     return;
   }
   try{
     MatbakhyOnline.summary(it.t, state.sheetId);
   }catch(e){
     document.getElementById('sheetBody').innerHTML =
-      '<div class="sheet-text">' + escHtml(it.s || 'مش عارف أجيب التفاصيل دلوقتي.') + '</div>';
+      '<div class="sheet-text">' + escHtml(it.s || 'مش عارف أجيب التفاصيل دلوقتي.') + '</div>' + sheetFoot(it);
   }
 }
 
@@ -696,11 +714,12 @@ window.__mbSummary = function(id, json){
   try{ d = JSON.parse(json); }catch(e){}
   var body = document.getElementById('sheetBody');
   if(!body) return;
+  var item = state.online.items[state.sheetIdx] || {};
+  var foot = sheetFoot(item);
   if(d && d.status === 'ok' && d.text){
-    body.innerHTML = '<div class="sheet-text">' + escHtml(d.text) + '</div>';
+    body.innerHTML = '<div class="sheet-text">' + escHtml(d.text) + '</div>' + foot;
   }else{
-    var it = state.online.items[state.sheetIdx] || {};
-    body.innerHTML = '<div class="sheet-text">' + escHtml(it.s || 'مش عارف أجيب التفاصيل دلوقتي. جرّب تاني.') + '</div>';
+    body.innerHTML = '<div class="sheet-text">' + escHtml(item.s || 'مش عارف أجيب التفاصيل دلوقتي. جرّب تاني.') + '</div>' + foot;
   }
 };
 

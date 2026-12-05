@@ -353,6 +353,10 @@ input{font-family:inherit}
 .online-title{font-weight:800;font-size:15.5px;margin-bottom:4px}
 .online-snip{font-size:13px;color:var(--muted);line-height:1.6}
 .online-src{font-size:11.5px;color:var(--brand);margin-top:6px;font-weight:700}
+.online-src a{color:var(--brand);text-decoration:underline}
+.online-license{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6}
+.online-license a,.sheet-src a{color:var(--brand);text-decoration:underline}
+.sheet-src{font-size:11.5px;color:var(--muted);margin-top:14px;padding-top:10px;border-top:1px solid #F1E1D3;line-height:1.6}
 .online-msg{font-size:13.5px;color:var(--muted);text-align:center;padding:18px 8px}
 .online-loading{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13.5px;padding:18px 8px}
 .spinner{width:16px;height:16px;border:2px solid #F1E1D3;border-top-color:var(--brand);border-radius:50%;display:inline-block;animation:mbspin .8s linear infinite}

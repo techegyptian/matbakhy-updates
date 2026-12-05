@@ -53,7 +53,18 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.setBackgroundColor(Color.parseColor("#FFF7EF"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setWebViewClient(new WebViewClient());
+        /* الروابط في نتايج البحث تتفتح في المتصفح، مش جوه التطبيق */
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return openOutside(v, url);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest req) {
+                return openOutside(v, req.getUrl() == null ? null : req.getUrl().toString());
+            }
+        });
         /* البحث في النت: الشبكة في جافا، والواجهة بتستلم النتيجة بالعربي */
         web.addJavascriptInterface(new OnlineBridge(), "MatbakhyOnline");
         web.loadUrl("file:///android_asset/index.html");
@@ -62,6 +73,19 @@ public class MainActivity extends Activity {
     }
 
     /* ---------- البحث في النت ---------- */
+
+    private boolean openOutside(WebView v, String url) {
+        if (url == null) return false;
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception e) {
+                Toast.makeText(MainActivity.this, "مفيش متصفح يفتح الرابط", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        }
+        return false;
+    }
 
     public class OnlineBridge {
 
