@@ -1,6 +1,6 @@
 {
-  "version": "1.5",
-  "versionCode": 6,
-  "url": "https://github.com/techegyptian/matbakhy-updates/releases/download/v1.5/matbakhy-v1.5.apk",
-  "notes": "كتالوج مكونات أكبر: 1007 مكون و2233 اسم للبحث + بحث في النت مع ذكر المصدر"
+  "version": "1.6",
+  "versionCode": 7,
+  "url": "https://github.com/techegyptian/matbakhy-updates/releases/download/v1.6/matbakhy-v1.6.apk",
+  "notes": "البحث في النت بقى يوضح سبب المشكلة بدل ما يقول مفيش نت، ويجرب أكتر من سيرفر"
 }

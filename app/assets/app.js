@@ -546,7 +546,7 @@ window.addEventListener('load', function(){
 });
 
 /* ---------- البحث في النت ---------- */
-state.online = { q: '', status: '', items: [], src: '', loading: false, reqId: 0 };
+state.online = { q: '', status: '', items: [], src: '', detail: '', loading: false, reqId: 0 };
 var onlineCache = {};
 var onlineSeq = 0;
 state.sheetSeq = 0;
@@ -610,6 +610,7 @@ window.__mbOnline = function(id, json){
   state.online.status = d.status;
   state.online.items = d.results || [];
   state.online.src = d.source || '';
+  state.online.detail = d.detail || '';
   if(d.status === 'ok' && state.online.items.length){
     onlineCache[state.online.q] = { at: Date.now(), status: d.status, items: state.online.items, src: state.online.src };
   }
@@ -660,11 +661,19 @@ function renderOnline(){
     box.innerHTML = '<div class="online-msg">مفيش نتايج للكلمة دي على النت.</div>';
     return;
   }
-  if(o.status === 'busy'){
-    box.innerHTML = '<div class="online-msg">الموقع مشغول دلوقتي. جرّب تاني بعد شوية.</div>';
-    return;
-  }
-  box.innerHTML = '<div class="online-msg">النت مش متاح دلوقتي. جرّب تاني لما يكون فيه شبكة.</div>';
+  var MSG = {
+    offline: 'النت مش متاح دلوقتي. اتأكد إن بيانات الموبايل شغالة وجرّب تاني.',
+    timeout: 'السيرفر اتأخر في الرد. جرّب تاني بعد لحظة.',
+    dns: 'مش عارف يوصل لاسم الموقع. جرّب واي فاي بدل البيانات أو العكس.',
+    tls: 'الاتصال المشفر فشل. جرّب شبكة تانية، ولو كررت نفس المشكلة ابعتلنا التفاصيل.',
+    blocked: 'الموقع رفض الطلب دلوقتي (حماية من الطلبات الكتير). استنى دقيقة وجرّب تاني.',
+    http: 'الموقع رد بخطأ. جرّب تاني بعد شوية.',
+    parse: 'الموقع رد بشكل غير متوقع. جرّب تاني بعد شوية.',
+    busy: 'الموقع مشغول دلوقتي. جرّب تاني بعد شوية.'
+  };
+  var msg = MSG[o.status] || 'مش عارف أجيب نتايج دلوقتي. جرّب تاني بعد شوية.';
+  var det = o.detail ? '<div class="online-detail">تفاصيل: ' + escHtml(o.detail) + '</div>' : '';
+  box.innerHTML = '<div class="online-msg">' + msg + '</div>' + det;
 }
 
 function searchIngredientOnline(){
@@ -732,7 +741,9 @@ window.__mbSummary = function(id, json){
   if(d && d.status === 'ok' && d.text){
     body.innerHTML = '<div class="sheet-text">' + escHtml(d.text) + '</div>' + foot;
   }else{
-    body.innerHTML = '<div class="sheet-text">' + escHtml(item.s || 'مش عارف أجيب التفاصيل دلوقتي. جرّب تاني.') + '</div>' + foot;
+    var why = (d && d.why) ? d.why : '';
+    body.innerHTML = '<div class="sheet-text">' + escHtml(item.s || 'مش عارف أجيب التفاصيل دلوقتي. جرّب تاني.') + '</div>' +
+      (why ? '<div class="online-detail">تفاصيل: ' + escHtml(why) + '</div>' : '') + foot;
   }
 };
 
