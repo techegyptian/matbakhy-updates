@@ -67,3 +67,22 @@ Next routes, in order of preference:
    query only yields ~408 Arabic labels.
 
 Nothing here changes the app: catalog.js is untouched, version.json stays 1.4 / versionCode 5.
+
+## 2026-12-05 04:08 — v1.5 shipped
+
+Release https://github.com/techegyptian/matbakhy-updates/releases/tag/v1.5
+APK matbakhy-v1.5.apk, 292,328 bytes, sha256 9dbd3f267180f3d32e2c466621273702531237903e27cd85a32990a9a358a4ea
+versionCode 6 / versionName 1.5, same signing cert as v1.4 (e2399793…).
+version.json updated at commit 1cfe0d9; live check: installed 5 -> 1.5 offered, installed 6 -> null.
+
+Catalog at release: 1,007 ingredients, 2,233 searchable names (aliases), 362 marked core for the
+browse grid; 3,003 dishes unchanged. Data lives in tools/catalog/data/extra_1..7.json and is merged by
+merge.js (which marks the original curated 362 as core from /tmp/lib/catalog.orig.js).
+Tests: validate.js 0 errors, test.js 0 errors, test-online.js 0 fails, test-catalog.js 0 fails
+(test-catalog.js covers نبق/سدر/عناب separation and the Wikipedia attribution links).
+
+Attribution: online results and the summary sheet link the source article and name CC BY-SA 4.0;
+links open in the phone browser (MainActivity.openOutside). Offline catalog carries names only — no prose.
+
+Next, if the owner wants more breadth: keep adding verified entries to extra_*.json (spice blends,
+regional fish/cheese names, dried/pickled pantry items give the best yield) and re-run the pipeline.
