@@ -48,3 +48,22 @@ Current state: 362 curated ingredients in `catalog.js`. Shipped v1.4 does not ch
 
 - `node validate.js` — dish library validation (must stay 0 errors, 3,003 dishes).
 - `node test.js` and `node test-online.js` in `app/` — UI smoke tests (expect 0 errors / FAILS 0).
+
+## 2026-12-05 02:40 — crawl attempt result (important)
+
+`crawl2.py` (paced 1.1 s, resumable, budget-bounded) was run for 95 s from the build machine:
+**every `categorymembers` call returned HTTP 429**, even at 1.1 s pacing, after the seed search calls
+had succeeded. The earlier 0.12 s burst in `crawl.py` appears to have put this egress IP into a longer
+throttle, so pacing alone no longer clears it. State file `/tmp/ing_crawl.json` holds the 22 seed
+categories so a resumed run does not re-search.
+
+Next routes, in order of preference:
+1. Run the crawl from a **different egress** — the agent tools box reaches the network through
+   `tools web_fetch` (up to 5 URLs per call). Fetch `https://ar.wikipedia.org/w/api.php?...&format=json`
+   directly, ~5 categories per call, and merge into `/tmp/ing_crawl.json`. Same params as `members()`.
+2. Wait out the throttle (tens of minutes to hours) and resume `crawl2.py` with PACE >= 2 s.
+3. Supplement with Wikidata SPARQL per-item enrichment for the regional items that must resolve
+   (نبق، سدر، عناب، عنبر، ملوخية، بامية) — those have good ar labels + aliases even though the bulk
+   query only yields ~408 Arabic labels.
+
+Nothing here changes the app: catalog.js is untouched, version.json stays 1.4 / versionCode 5.
