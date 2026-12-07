@@ -178,3 +178,18 @@ Tests: test-online.js rewritten for the new flow (0 fails: no fetch on open, tab
 with the Egyptian query, secondary link fetches, cache hit, quiet failure line, no status text in
 the recipes path, per-status messages still on the wiki tab). test.js 0 errors, test-catalog.js
 0 fails. Screenshots inspected for the default state and the in-app list.
+
+## 2026-12-07 18:10 — v2.0: dish aliases (هوت شوكلت)
+
+Reported on WhatsApp (7 Dec, 6:10 PM): "مطبخي مفيهوش هوت شوكلت". The dish was there all along as
+"شوكولاتة ساخنة" (d881, لبن/شوكولاتة/سكر/كاكاو, 3 steps); the dish search only looked at the
+catalog name, so the way people actually ask for it found nothing and the app said مفيش.
+
+Fix: dishes can carry an alias list ("al"), and recFiltered() now matches the query against the
+name or any alias through the same norm() (so ة/ه and أ/ا and diacritics behave the same).
+Aliases added for six drinks: شوكولاتة ساخنة (هوت شوكلت، هوت شوكليت، شوكلت، كاكاو ساخن، شوكولاتة
+سخنة)، شوكولاتة ساخنة بالكريمة، ميلك شيك شوكولاتة (ميلك شيك)، موكا، مشروب الكاكاو بالبندق، حليب
+بالشوكولاتة البارد. Searching "هوت شوكلت" now returns شوكولاتة ساخنة + بالكريمة + مشروب الكاكاو بالبندق.
+
+Also bumped the UA to MatbakhyApp/2.0 and the in-app version label. APK stayed at 304,616 bytes
+(the aliases compress into the existing alignment), so nothing extra to download.

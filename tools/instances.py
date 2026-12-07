@@ -11,7 +11,7 @@ Exits 0 with the file written, 3 when nothing answered (the existing file is the
 """
 import argparse, concurrent.futures, gzip, json, sys, urllib.parse, urllib.request
 
-UA = ("MatbakhyApp/1.8 (https://github.com/techegyptian/matbakhy-updates; "
+UA = ("MatbakhyApp/2.0 (https://github.com/techegyptian/matbakhy-updates; "
       "techegyptian@users.noreply.github.com) Android offline-cookbook")
 QUERY = "طريقة عمل كبسة لحمة المصري"
 TIMEOUT = 9

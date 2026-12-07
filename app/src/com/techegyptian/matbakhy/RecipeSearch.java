@@ -38,7 +38,7 @@ import javax.net.ssl.SSLSocketFactory;
 public final class RecipeSearch {
 
     static final String UA =
-            "MatbakhyApp/1.8 (https://github.com/techegyptian/matbakhy-updates; "
+            "MatbakhyApp/2.0 (https://github.com/techegyptian/matbakhy-updates; "
                     + "techegyptian@users.noreply.github.com) Android offline-cookbook";
     private static final int CONNECT_MS = 6000;
     private static final int READ_MS = 8000;

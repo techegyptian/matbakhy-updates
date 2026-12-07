@@ -474,13 +474,21 @@ state.cuisine = 'all';
 state.dishQ = '';
 state.recLimit = REC_PAGE;
 
+/* الأكلة بتتلاقى باسمها أو بأي اسم تاني الناس بتقوله (زي «هوت شوكلت» لـ«شوكولاتة ساخنة») */
+function dishHit(d, q){
+  if(!q) return true;
+  if(norm(d.n).indexOf(q) >= 0) return true;
+  var al = d.al;
+  if(al) for(var k=0;k<al.length;k++) if(norm(al[k]).indexOf(q) >= 0) return true;
+  return false;
+}
 function recFiltered(){
   var q = norm(state.dishQ);
   var out = [];
   for(var i=0;i<DISHES.length;i++){
     var d = DISHES[i];
     if(state.cuisine !== 'all' && d.cu !== state.cuisine) continue;
-    if(q && norm(d.n).indexOf(q) === -1) continue;
+    if(!dishHit(d, q)) continue;
     out.push(d);
   }
   return out;
